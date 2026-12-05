@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <AssemblyName>Organizer.Backend</AssemblyName>
+    <Version>1.1.0</Version>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' Or $([MSBuild]::IsOSPlatform('Windows'))">
+    <Product>IT-Organizer Pro</Product>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Organizer.Tests" />
+    <ProjectReference Include="../team/client/Organizer.Team.Client.csproj" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+  </ItemGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <MacMinimumSystemVersion>15.0</MacMinimumSystemVersion>
+    <SessionObserverDir>$(BaseIntermediateOutputPath)session-watch/$(Configuration)/$(RuntimeIdentifier)</SessionObserverDir>
+    <SessionObserverArch Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">-arch arm64</SessionObserverArch>
+    <SessionObserverArch Condition="'$(RuntimeIdentifier)' == 'osx-x64'">-arch x86_64</SessionObserverArch>
+  </PropertyGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Content Include="$(SessionObserverDir)/itop-session-watch" Link="itop-session-watch" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="BuildMacSessionObserver" BeforeTargets="PrepareForBuild" Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+          Inputs="macos/session-watch.m;$(MSBuildProjectFullPath)" Outputs="$(SessionObserverDir)/itop-session-watch">
+    <MakeDir Directories="$(SessionObserverDir)" />
+    <Exec Command="xcrun clang $(SessionObserverArch) -mmacosx-version-min=$(MacMinimumSystemVersion) -fobjc-arc -fblocks -framework Foundation -framework AppKit -framework CoreGraphics macos/session-watch.m -o &quot;$(SessionObserverDir)/itop-session-watch&quot;" />
+  </Target>
+</Project>

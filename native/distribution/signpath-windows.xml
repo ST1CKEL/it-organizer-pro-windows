@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <!-- GitHub wraps the packaged windows-x64.zip in its own artifact ZIP. -->
+    <zip-file path="windows-x64.zip">
+      <pe-file-set product-name="IT-Organizer Pro" product-version="${version}">
+        <include path="windows-x64/IT-Organizer-Pro/IT-Organizer-Pro.exe" />
+        <include path="windows-x64/IT-Organizer-Pro/Organizer.Backend.exe" />
+        <include path="windows-x64/IT-Organizer-Pro/itop-legacy-import.exe" />
+        <include path="windows-x64/IT-Organizer-Pro/itop-key-export.exe" />
+        <include path="windows-x64/IT-Organizer-Pro/itop-team-crypto.exe" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+    </zip-file>
+  </zip-file>
+</artifact-configuration>

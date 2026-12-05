@@ -1,0 +1,59 @@
+{
+  "cjkSourcePackage": "google-noto-sans-cjk-vf-fonts",
+  "cjkSourceSha256": "d3d8256cdec8dbcb3552284bc6b20c734dd60c2ee9df83b5758e34807c4bac32",
+  "sourceFamily": "Noto Sans CJK SC",
+  "fontToolsVersion": "4.68.0",
+  "transformation": {
+    "faceIndex": 2,
+    "weight": 400,
+    "ranges": [
+      [
+        4352,
+        4608
+      ],
+      [
+        11904,
+        12800
+      ],
+      [
+        13312,
+        40960
+      ],
+      [
+        43360,
+        43392
+      ],
+      [
+        44032,
+        55296
+      ],
+      [
+        63744,
+        64256
+      ],
+      [
+        65280,
+        65520
+      ],
+      [
+        131072,
+        195104
+      ]
+    ],
+    "hinting": false,
+    "family": "IT Organizer Unicode Fallback"
+  },
+  "emojiSourcePackage": "google-noto-emoji-fonts-20260921-1.fc44",
+  "upstream": [
+    "https://github.com/notofonts/noto-cjk",
+    "https://github.com/googlefonts/noto-emoji"
+  ],
+  "sha256": {
+    "ITOrganizerUnicodeFallback.ttf": "6a70bf517a3db0422d5b43c70bf57ecc0e1e5cbaaa6f133a8cfc076ef26083f4",
+    "NotoEmoji-Regular.ttf": "24aaa2a20c9c06ffe9bf04284bfd1f14376a329d10122f902abe2770817eb504"
+  },
+  "licenses": [
+    "UnicodeFallback-OFL.txt",
+    "NotoEmoji-OFL.txt"
+  ]
+}

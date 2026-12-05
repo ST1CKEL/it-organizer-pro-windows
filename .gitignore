@@ -1,0 +1,11 @@
+native/**/target/
+native/**/bin/
+!native/migration/src/bin/
+!native/migration/src/bin/*.rs
+native/**/obj/
+native/output/
+__pycache__/
+*.age
+*.itbackup
+*.itvault*
+*.pdb

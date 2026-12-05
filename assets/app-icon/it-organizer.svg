@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>IT-Organizer Pro — Serverregister</title>
+  <desc>Drei versetzte blaue Register mit zwei Servereinschüben im vorderen Element.</desc>
+  <defs>
+    <linearGradient id="back" x1="448" y1="112" x2="864" y2="736" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9EFFF"/><stop offset=".46" stop-color="#479EF5"/><stop offset="1" stop-color="#0F6CBD"/>
+    </linearGradient>
+    <linearGradient id="middle" x1="296" y1="216" x2="744" y2="832" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#76BBF4"/><stop offset=".48" stop-color="#0F6CBD"/><stop offset="1" stop-color="#0B3B66"/>
+    </linearGradient>
+    <linearGradient id="front" x1="160" y1="312" x2="624" y2="936" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#479EF5"/><stop offset=".42" stop-color="#0F6CBD"/><stop offset="1" stop-color="#0B3B66"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="144" y1="304" x2="624" y2="928" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9EFFF" stop-opacity=".85"/><stop offset="1" stop-color="#D9EFFF" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="depth" x="-15%" y="-10%" width="135%" height="135%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="12" dy="16" stdDeviation="12" flood-color="#0B3B66" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect x="400" y="96" width="496" height="640" rx="96" fill="url(#back)" stroke="#D9EFFF" stroke-opacity=".65" stroke-width="8"/>
+  <g filter="url(#depth)">
+    <rect x="264" y="200" width="496" height="640" rx="96" fill="url(#middle)" stroke="url(#edge)" stroke-width="8"/>
+  </g>
+  <g filter="url(#depth)">
+    <rect x="128" y="304" width="496" height="640" rx="96" fill="url(#front)" stroke="url(#edge)" stroke-width="8"/>
+  </g>
+  <path d="M208 400H536" stroke="#D9EFFF" stroke-opacity=".35" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#0B3B66" fill-opacity=".52" stroke="#D9EFFF" stroke-opacity=".23" stroke-width="5">
+    <rect x="200" y="472" width="352" height="128" rx="28"/>
+    <rect x="200" y="664" width="352" height="128" rx="28"/>
+  </g>
+  <g fill="#D9EFFF">
+    <rect x="240" y="516" width="152" height="16" rx="8"/>
+    <rect x="240" y="548" width="104" height="12" rx="6" opacity=".55"/>
+    <rect x="240" y="708" width="152" height="16" rx="8"/>
+    <rect x="240" y="740" width="104" height="12" rx="6" opacity=".55"/>
+    <circle cx="500" cy="536" r="14"/>
+    <circle cx="500" cy="728" r="14"/>
+  </g>
+</svg>

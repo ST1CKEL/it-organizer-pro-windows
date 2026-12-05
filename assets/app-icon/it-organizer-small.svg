@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>IT-Organizer Pro — Serverregister, kleine Größen</title>
+  <desc>Optisch vereinfachte Registersilhouette für 16 bis 32 Pixel.</desc>
+  <defs>
+    <linearGradient id="front" x1="128" y1="320" x2="640" y2="960" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F6CBD"/><stop offset="1" stop-color="#0B3B66"/>
+    </linearGradient>
+  </defs>
+  <rect x="384" y="64" width="512" height="640" rx="96" fill="#479EF5" stroke="#D9EFFF" stroke-width="16"/>
+  <rect x="256" y="192" width="512" height="640" rx="96" fill="#0F6CBD" stroke="#D9EFFF" stroke-opacity=".7" stroke-width="16"/>
+  <rect x="128" y="320" width="512" height="640" rx="96" fill="url(#front)" stroke="#D9EFFF" stroke-opacity=".7" stroke-width="16"/>
+  <rect x="224" y="512" width="320" height="64" rx="24" fill="#D9EFFF"/>
+  <rect x="224" y="704" width="320" height="64" rx="24" fill="#D9EFFF"/>
+</svg>

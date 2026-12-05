@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.otf binary
+*.ttf binary
+assets/fonts/SourceCodePro-LICENSE.md -text

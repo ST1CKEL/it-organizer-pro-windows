@@ -1,0 +1,90 @@
+name: Windows x64
+on:
+  workflow_call:
+    inputs:
+      stable_candidate:
+        description: Paket als Kandidaten für den stabilen Kanal kennzeichnen
+        type: boolean
+        default: false
+    outputs:
+      windows_artifact_id:
+        description: ID des Windows-ZIP-Artefakts
+        value: ${{ jobs.build.outputs.windows_artifact_id }}
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    outputs:
+      windows_artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          global-json-file: global.json
+      - name: Rust-Werkzeugkette
+        run: |
+          rustup toolchain install 1.98.1 --profile minimal
+          rustup override set 1.98.1
+      - name: Backend, Oberfläche und Datenmigration prüfen
+        run: |
+          python native/tests/signpath_windows_test.py
+          dotnet run --project native/tests/Organizer.Tests.csproj
+          cargo test --locked --manifest-path native/frontend/Cargo.toml
+          ITOP_LEGACY_TEST_FIXTURE=native-legacy-test.age cargo test --locked --manifest-path native/migration/Cargo.toml
+          cargo build --locked --manifest-path native/migration/Cargo.toml
+      - name: Lokale Schnittstellen prüfen
+        run: |
+          python -m pip install -r native/tests/requirements.txt
+          cp native/migration/target/debug/itop-key-export.exe native/backend/bin/Debug/net10.0/
+          cp native/migration/target/debug/itop-team-crypto.exe native/backend/bin/Debug/net10.0/
+          python native/tests/remote_test.py
+          python native/tests/network_test.py
+          python native/tests/catalog_mcp_test.py
+      - name: Release-Paket bauen
+        env:
+          STABLE_CANDIDATE: ${{ inputs.stable_candidate }}
+        run: |
+          dotnet publish native/backend/Organizer.Backend.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o native/output/publish
+          export RUSTFLAGS="-C target-feature=+crt-static"
+          cargo build --locked --release --target x86_64-pc-windows-msvc --manifest-path native/frontend/Cargo.toml
+          cargo build --locked --release --target x86_64-pc-windows-msvc --manifest-path native/migration/Cargo.toml
+          package_args=(windows-x64 --code-commit "$GITHUB_SHA")
+          if [[ "$STABLE_CANDIDATE" == true ]]; then package_args+=(--stable-candidate); fi
+          python native/scripts/package-ci.py "${package_args[@]}"
+      - name: Produktname und Version der fünf Windows-Programme prüfen
+        shell: pwsh
+        run: |
+          $pkg = 'native/output/windows-x64'
+          $version = (Get-Content "$pkg/build-status.json" -Raw | ConvertFrom-Json).version
+          $files = @(Get-ChildItem "$pkg/IT-Organizer-Pro/*.exe")
+          if ($files.Count -ne 5) { throw 'Fünf ausführbare Dateien erwartet.' }
+          foreach ($exe in $files) {
+            $info = $exe.VersionInfo
+            if ($info.ProductName -cne 'IT-Organizer Pro' -or $info.ProductVersion -cne $version) {
+              throw "Produktangaben unvollständig in $($exe.Name)"
+            }
+          }
+      - name: Gepacktes Backend und Hilfsprogramme prüfen
+        run: python native/tests/release_smoke.py --platform windows-x64 native/migration/native-legacy-test.age
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: it-organizer-native-windows-x64
+          path: native/output/windows-x64.zip
+          retention-days: 7
+          if-no-files-found: error
