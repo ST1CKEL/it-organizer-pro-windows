@@ -4,7 +4,7 @@ IT-Organizer Pro ist eine native Desktop-Anwendung zur Verwaltung von Servern, Z
 
 ## Starten
 
-Das Windows-ZIP vollständig in einen Ordner entpacken und `IT-Organizer-Pro.exe` aus dem Unterordner `IT-Organizer-Pro` starten. Das Backend und die drei Hilfsprogramme gehören in denselben Ordner. [Öffentliche Produktseite](https://kico-dev.de/#it-organizer-pro)
+Das Windows-ZIP vollständig in einen Ordner entpacken und `IT-Organizer-Pro.exe` aus dem Unterordner `IT-Organizer-Pro` starten. Das Backend und die drei Hilfsprogramme gehören in denselben Ordner. [Produktseite auf stickelbroeck.com](https://stickelbroeck.com/#it-organizer-pro)
 
 Zur Deinstallation die App schließen und den entpackten Programmordner löschen. Der Arbeitsbereich bleibt erhalten. Er liegt standardmäßig unter `%LOCALAPPDATA%\StickelbroeckLabs\ITOrganizerProNative`.
 
@@ -23,9 +23,17 @@ Das ZIP liegt unter `native/output/windows-x64.zip`. Die Lizenzhinweise der eing
 
 Version 1.1.0 auf kico-dev.de wird mit einer Signatur für die integrierte Updateprüfung ausgeliefert. Die öffentliche Authenticode-Signatur für Windows steht aus.
 
-Nach der Aufnahme in das Signierprogramm kann ein berechtigter Maintainer den Workflow [Windows OSS signing](.github/workflows/signpath-windows.yml) mit `sign_windows` starten. Er baut den gewählten Git-Stand, reicht dessen CI-Artefakt bei SignPath ein und wartet auf die manuelle Freigabe. Die [Artefaktkonfiguration](native/distribution/signpath-windows.xml) bezeichnet genau die fünf Windows-Programme. Als Ergebnis liefert der Workflow ein separates, geprüftes ZIP.
+Martin Stickelbroeck entwickelt den Windows-Client, prüft externe Codebeiträge und entscheidet als Release-Verantwortlicher über die Freigabe jeder Signieranfrage. [GitHub-Profil @ST1CKEL](https://github.com/ST1CKEL)
+
+Die kostenlose Signierung setzt die Aufnahme des Projekts durch die SignPath Foundation voraus. Der dafür vorbereitete Workflow baut den gewählten Git-Stand auf einem von GitHub bereitgestellten Windows-Runner und reicht dessen Build-Artefakt bei SignPath ein. Nach der manuellen Freigabe prüft er die Signaturen und Zeitstempel aller fünf Programme und stellt das signierte ZIP bereit. [SignPath Foundation](https://signpath.org/terms) · [Windows-Signierworkflow](.github/workflows/signpath-windows.yml) · [Artefaktkonfiguration](native/distribution/signpath-windows.xml)
 
 Für die Integration werden die von SignPath zugewiesenen Werte `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG` und `SIGNPATH_ARTIFACT_CONFIGURATION_SLUG` als GitHub-Actions-Variablen hinterlegt. `SIGNPATH_API_TOKEN` wird als GitHub-Actions-Secret eingerichtet.
+
+### Datenschutz und Netzwerkverbindungen
+
+- Ein Klick auf **Nach Updates suchen** sendet die Produktkennung, die installierte Version, das Betriebssystem, die Prozessorarchitektur und den Updatekanal an `update.kico-dev.de`. Wer anschließend den Download auswählt, ruft das Paket von `download.kico-dev.de` ab. Beim jeweiligen HTTPS-Abruf ist die IP-Adresse der anfragenden Verbindung für den Dienst sichtbar.
+- SSH- und VNC-Sitzungen sowie freigegebene SSH-Diagnosen verbinden sich mit dem konfigurierten Zielserver. Bei einem eingerichteten SSH-Tunnel läuft die VNC-Verbindung über den gewählten SSH-Server.
+- Bei einem online geöffneten Team-Arbeitsbereich gleicht die App Änderungen im Hintergrund mit dem eingerichteten Teamdienst ab. Der Arbeitsbereichsinhalt wird verschlüsselt übertragen. Der Dienst verarbeitet außerdem den Teamnamen, die Namen und Rollen der Mitglieder, öffentliche Empfängerschlüssel und Angaben zu Einladungen.
 
 ## Lizenz
 
