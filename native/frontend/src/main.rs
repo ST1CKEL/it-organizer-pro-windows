@@ -258,6 +258,11 @@ impl App {
         let origin = args.get("requestId").and_then(Value::as_u64);
         self.dispatch(method, args, origin);
     }
+    fn foreground_operation_running(&self) -> bool {
+        self.busy.iter().any(|method| {
+            !matches!(method.as_str(), "status" | "activity" | "ssh-io" | "vnc-io" | "ssh-resize")
+        })
+    }
     fn dispatch(&mut self, method: &str, mut args: Value, form_id: Option<u64>) {
         if team_ui::data_mutation(method) {
             if !self.can_edit() {
@@ -348,7 +353,8 @@ impl App {
         self.ssh_server.clear();
         self.vnc_server.clear();
         self.epoch += 1;
-        self.busy.clear();
+        // The installer waits for the application process, independently of the workspace.
+        self.busy.retain(|method| method == "install-update");
         self.snapshot = json!({});
         self.home_index = None;
         self.commands.clear();
@@ -382,7 +388,7 @@ impl App {
         self.password.zeroize();
         self.confirm.zeroize();
     }
-    fn receive(&mut self) {
+    fn receive(&mut self, ctx: &egui::Context) {
         let replies = self
             .bridge
             .as_ref()
@@ -392,7 +398,7 @@ impl App {
             if reply.epoch != self.epoch
                 && !matches!(
                     reply.method.as_str(),
-                    "fatal" | "locked" | "workspace-changed"
+                    "fatal" | "locked" | "workspace-changed" | "install-update"
                 )
             {
                 continue;
@@ -410,7 +416,7 @@ impl App {
             let owns_form = self.form.as_ref().is_some_and(|form| reply.form_id == Some(form.id));
             match reply.value {
                 Err(e) => {
-                    if matches!(reply.method.as_str(), "check-update" | "download-update")
+                    if matches!(reply.method.as_str(), "check-update" | "download-update" | "install-update")
                         && !e.contains("APP_LOCKED")
                     {
                         self.update_error = Some(e);
@@ -448,6 +454,7 @@ impl App {
                         self.clear();
                         if reply.method == "fatal" {
                             // Closing stdin revokes backend grants and sessions as well.
+                            self.busy.remove("install-update");
                             self.bridge = None;
                         }
                     }
@@ -739,6 +746,13 @@ impl App {
                     }
                     "download-update" => {
                         self.message = s(&v, "message");
+                    }
+                    "install-update" => {
+                        if v["installing"] == true {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                            return;
+                        }
+                        self.update_error = Some("Der Installer konnte den Neustart nicht vorbereiten.".into());
                     }
                     "mcp-test" => {
                         self.output = Some((
@@ -1260,7 +1274,18 @@ impl Drop for App {
 }
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.receive();
+        self.receive(ui.ctx());
+        if self.busy.contains("install-update") {
+            egui::CentralPanel::default().show(ui, |ui| {
+                ui.add_space((ui.available_height() * 0.5 - 55.0).max(0.0));
+                ui.vertical_centered(|ui| {
+                    ui.spinner();
+                    ui.heading("Update wird vorbereitet");
+                    ui.label("Das Paket wird geladen und geprüft. Anschließend startet die App neu.");
+                });
+            });
+            return;
+        }
         #[cfg(feature = "ui-test")]
         ui_test::drive(self, ui.ctx());
         let ctx = ui.ctx().clone();
@@ -1338,12 +1363,7 @@ impl eframe::App for App {
                             self.section = Section::Settings;
                             self.settings_page = settings_ui::Page::Backups;
                         }
-                        if self.busy.iter().any(|m| {
-                            !matches!(
-                                m.as_str(),
-                                "status" | "activity" | "ssh-io" | "vnc-io" | "ssh-resize"
-                            )
-                        }) {
+                        if self.foreground_operation_running() {
                             ui.spinner();
                             ui.small("Vorgang läuft …");
                         }

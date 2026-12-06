@@ -27,6 +27,7 @@ internal static class UpdateTests
 
     public static async Task Run(string directory)
     {
+        WindowsUpdatePackageTests.Run(directory);
         using var workspace = new Workspace(Path.Combine(directory, "update-test-vault"));
         workspace.Unlock("temporary-update-passphrase", true);
         using var routes = new Routes();

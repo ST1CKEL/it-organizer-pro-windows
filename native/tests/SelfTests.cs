@@ -49,8 +49,8 @@ public static class SelfTests
             var status = JsonSerializer.SerializeToElement(await Call("status", new { }), Json.Options);
             Check(
                 status.GetProperty("workspace").GetProperty("version").GetString() == Updates.Current
-                    && Version.Parse(Updates.Current) == new Version(1, 1, 1),
-                "workspace status and update comparison report the current 1.1.1 release"
+                    && Version.Parse(Updates.Current) == new Version(1, 1, 2),
+                "workspace status and update comparison report the current 1.1.2 release"
             );
             Check(
                 w.Clone().Servers.Count == 0 && w.Clone().Keys.Count == 0,

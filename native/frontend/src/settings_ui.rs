@@ -430,19 +430,35 @@ impl App {
                 if let Some(notes) = update["notes"].as_str().filter(|s| !s.is_empty()) {
                     ui.label(notes);
                 }
-                ui.small("Der Download wird vor dem Speichern geprüft. Schließe die App vor der Installation.");
-                if ui
-                    .add_enabled(
-                        !downloading,
-                        egui::Button::new("Update-Paket herunterladen"),
-                    )
-                    .clicked()
-                    && let Some(path) = rfd::FileDialog::new()
-                        .set_file_name(s(update, "fileName"))
-                        .save_file()
-                {
-                    self.update_error = None;
-                    self.call("download-update", json!({"path":path.to_string_lossy()}));
+                if cfg!(windows) {
+                    ui.small("Die App prüft das Paket, installiert das Update und startet neu. Offene Sitzungen werden geschlossen.");
+                    let install = ui
+                        .add_enabled_ui(!self.foreground_operation_running(), |ui| {
+                            design::primary(ui, "Update installieren und neu starten")
+                        })
+                        .inner;
+                    if install
+                        .on_disabled_hover_text("Ein anderer Vorgang läuft noch.")
+                        .clicked()
+                    {
+                        self.update_error = None;
+                        self.call("install-update", json!({"frontendPid": std::process::id()}));
+                    }
+                } else {
+                    ui.small("Der Download wird vor dem Speichern geprüft. Schließe die App vor der Installation.");
+                    if ui
+                        .add_enabled(
+                            !downloading,
+                            egui::Button::new("Update-Paket herunterladen"),
+                        )
+                        .clicked()
+                        && let Some(path) = rfd::FileDialog::new()
+                            .set_file_name(s(update, "fileName"))
+                            .save_file()
+                    {
+                        self.update_error = None;
+                        self.call("download-update", json!({"path":path.to_string_lossy()}));
+                    }
                 }
             } else {
                 ui.label(s(update, "message"));

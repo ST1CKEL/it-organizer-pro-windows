@@ -184,6 +184,8 @@ public sealed class Api(Workspace workspace)
                 return await Workspace.RemoveTeamProfile(Guid.Parse(S(a, "id")), B(a, "confirmed"));
             case "check-update":
                 return await updates.Check();
+            case "install-update":
+                return await updates.Install(a.GetProperty("frontendPid").GetInt32());
             case "download-update":
                 return await updates.Download(S(a, "path"));
             case "activity":

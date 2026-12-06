@@ -3,10 +3,21 @@ using System.Text;
 using System.Text.Json;
 using Organizer;
 
+if (OperatingSystem.IsWindows() && LegacyUpdateLauncher.IsRequested(args))
+{
+    Environment.ExitCode = await LegacyUpdateLauncher.Run();
+    return;
+}
+
 // JSON-RPC is UTF-8 on every platform, independently of the Windows console code page.
 Console.InputEncoding = new UTF8Encoding(false);
 Console.OutputEncoding = new UTF8Encoding(false);
 
+if (args is ["--update-worker"])
+{
+    Environment.ExitCode = await WindowsUpdateInstaller.RunWorker();
+    return;
+}
 if (args.Length == 2 && args[0] == "--mcp")
 {
     await Protocol.McpClient(args[1]);
@@ -76,6 +87,7 @@ try
             ? value.Clone()
             : JsonSerializer.SerializeToElement<object?>(null);
         string response;
+        bool healthCheck = false;
         try
         {
             if (expectedGeneration is { } expected && workspace.Generation != expected)
@@ -84,6 +96,7 @@ try
                 ? a
                 : JsonSerializer.SerializeToElement(new { });
             var result = await api.Call(Api.S(root, "method"), input);
+            healthCheck = Api.S(root, "method") == "status";
             response = Json.Write(
                 new
                 {
@@ -114,6 +127,7 @@ try
         try
         {
             await Console.Out.WriteLineAsync(response);
+            if (healthCheck) WindowsUpdateInstaller.ConfirmStartup();
         }
         finally
         {
@@ -139,6 +153,7 @@ try
                 or "ssh-test"
                 or "check-update"
                 or "download-update"
+                or "install-update"
                 or "mcp-test"
                 or "preview-backup"
                 or "preview-previous"

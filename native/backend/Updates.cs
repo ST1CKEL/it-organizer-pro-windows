@@ -24,12 +24,14 @@ public sealed class Updates
         Architecture.Arm64 => "aarch64",
         _ => throw new PlatformNotSupportedException("Für diese Prozessorarchitektur gibt es kein Update-Paket."),
     };
-    public static string Feed => $"{UpdateOrigin}/v1/tauri/{AppId}/{(Os == "macos" ? "darwin" : Os)}/{Arch}/{Current}?channel=stable";
+    public static string Feed => FeedFor(Current);
+    static string FeedFor(string current) => $"{UpdateOrigin}/v1/tauri/{AppId}/{(Os == "macos" ? "darwin" : Os)}/{Arch}/{current}?channel=stable";
     internal static string Latest => $"{UpdateOrigin}/v1/apps/{AppId}/latest?os={Os}&arch={Arch}&channel=stable";
     public const string PublicKey = "RWSbjDZ6jskBvBmclv/BfBliaeYlXm2ViIplpmVO3lNQVMfSMEs7gZSg";
     public static readonly string Current = typeof(Updates).Assembly.GetName().Version!.ToString(3);
     readonly SemaphoreSlim gate = new(1);
-    readonly Workspace workspace;
+    readonly Workspace? workspace;
+    readonly string installedVersion;
     readonly Func<HttpClient> createClient;
     readonly string publicKey;
     sealed record SignedDigest(Ed25519PublicKeyParameters Key, byte[] Signature, string Comment);
@@ -38,9 +40,10 @@ public sealed class Updates
 
     public Updates(Workspace workspace) : this(workspace, Client, PublicKey) { }
 
-    internal Updates(Workspace workspace, Func<HttpClient> createClient, string publicKey)
+    internal Updates(Workspace? workspace, Func<HttpClient> createClient, string publicKey, string? installedVersion = null)
     {
         this.workspace = workspace;
+        this.installedVersion = installedVersion ?? Current;
         this.createClient = createClient;
         this.publicKey = publicKey;
     }
@@ -167,7 +170,7 @@ public sealed class Updates
         }
     }
 
-    static object Unavailable(string message) => new { available = false, current = Current, message };
+    object Unavailable(string message) => new { available = false, current = installedVersion, message };
 
     public async Task<object> Check()
     {
@@ -178,7 +181,7 @@ public sealed class Updates
             pending = null;
             using var client = createClient();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
-            using var response = await client.GetAsync(Feed, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            using var response = await client.GetAsync(FeedFor(installedVersion), HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (response.StatusCode == HttpStatusCode.NoContent)
                 return Unavailable("Für dieses System ist keine neuere Ausgabe verfügbar.");
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -201,7 +204,7 @@ public sealed class Updates
             var version = Api.S(root, "version");
             if (!Version.TryParse(version, out var next) || next.Build < 0 || version != next.ToString(3))
                 throw new InvalidDataException("Das Update-Angebot enthält eine ungültige Versionsnummer.");
-            if (next <= Version.Parse(Current))
+            if (next <= Version.Parse(installedVersion))
                 throw new InvalidDataException("Die angebotene Ausgabe ist nicht neuer als die installierte Version.");
             var fileStem = $"IT-Organizer-Pro-{version}-{Os}-{Arch}";
             var expected = $"{DownloadOrigin}/{AppId}/{version}/{fileStem}";
@@ -230,13 +233,72 @@ public sealed class Updates
                 fileName = Path.GetFileName(new Uri(url).AbsolutePath),
                 version,
                 notes = Api.S(root, "notes"),
-                current = Current,
+                current = installedVersion,
             };
         }
         finally
         {
             gate.Release();
         }
+    }
+
+    async Task<byte[]> VerifiedBytes(Package release)
+    {
+        using var client = createClient();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        var bytes = await Get(
+            client,
+            release.Url,
+            release.Size,
+            timeout.Token,
+            "das Update-Paket"
+        );
+        if (
+            bytes.LongLength != release.Size
+            || !Convert
+                .ToHexString(SHA256.HashData(bytes))
+                .Equals(release.Sha256, StringComparison.OrdinalIgnoreCase)
+        )
+            throw new InvalidDataException(
+                "Update wurde verändert oder unvollständig geladen."
+            );
+        VerifyContent(bytes, release.Digest);
+        return bytes;
+    }
+
+    // Both the in-app worker and the one-time 1.1.1 launcher authenticate the public offer
+    // and its bytes here, in the same process that extracts and installs the package.
+    internal static async Task InstallFromChannel(string frontendPath, string from, string to,
+        string? selectedHash, Func<Task> closeOldApp)
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        WindowsUpdateInstaller.CheckVersion(frontendPath, from);
+        var channel = new Updates(null, Client, PublicKey, from);
+        await channel.Check();
+        var offer = channel.pending;
+        if (offer == null || offer.Version != to || (selectedHash != null
+            && !selectedHash.Equals(offer.Sha256, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Das ausgewählte Update wird im stabilen Kanal nicht mehr angeboten. Bitte die aktuelle Version auf kico-dev.de prüfen.");
+        var bytes = await channel.VerifiedBytes(offer);
+        await WindowsUpdateInstaller.Install(frontendPath, bytes, from, to, closeOldApp);
+    }
+
+    internal static Task InstallTransition(string frontendPath, Func<Task> closeOldApp) =>
+        InstallFromChannel(frontendPath, "1.1.1", "1.1.2", null, closeOldApp);
+
+    public async Task<object> Install(int frontendPid)
+    {
+        if (!await gate.WaitAsync(0)) throw new InvalidOperationException("Update-Vorgang läuft bereits.");
+        try
+        {
+            var offer = pending ?? throw new InvalidOperationException("Zuerst nach Updates suchen.");
+            var generation = workspace!.Generation;
+            await WindowsUpdateInstaller.StartWorker(frontendPid, offer.Version, offer.Sha256, workspace.DirectoryPath,
+                () => workspace.Unlocked && workspace.Generation == generation);
+            pending = null;
+            return new { installing = true, version = offer.Version };
+        }
+        finally { gate.Release(); }
     }
 
     public async Task<object> Download(string path)
@@ -247,26 +309,8 @@ public sealed class Updates
         {
             var release =
                 pending ?? throw new InvalidOperationException("Zuerst nach Updates suchen.");
-            var generation = workspace.Generation;
-            using var client = createClient();
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-            var bytes = await Get(
-                client,
-                release.Url,
-                release.Size,
-                timeout.Token,
-                "das Update-Paket"
-            );
-            if (
-                bytes.LongLength != release.Size
-                || !Convert
-                    .ToHexString(SHA256.HashData(bytes))
-                    .Equals(release.Sha256, StringComparison.OrdinalIgnoreCase)
-            )
-                throw new InvalidDataException(
-                    "Update wurde verändert oder unvollständig geladen."
-                );
-            VerifyContent(bytes, release.Digest);
+            var generation = workspace!.Generation;
+            var bytes = await VerifiedBytes(release);
             if (!workspace.Unlocked || workspace.Generation != generation)
                 throw new InvalidOperationException("APP_LOCKED");
             CryptoStore.WriteAtomic(path, bytes);

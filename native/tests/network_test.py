@@ -87,7 +87,7 @@ with tempfile.TemporaryDirectory(prefix='itop-network-') as directory:
         mcp=Rpc([str(BACKEND),'--mcp',grant['profile']])
         try:
             init=mcp.request('initialize',{'protocolVersion':'2025-06-18'},True)
-            check(init['result']['serverInfo']['version'] == rpc.call('status')['workspace']['version'] == '1.1.1',
+            check(init['result']['serverInfo']['version'] == rpc.call('status')['workspace']['version'] == '1.1.2',
                   'MCP initialize via same-user named pipe reports the current native version')
             tools=mcp.request('tools/list',{},True)['result']['tools'];check({t['name'] for t in tools}=={'server_context','diagnostics','request_change'},'MCP advertises only granted scopes')
             context=mcp.request('tools/call',{'name':'server_context','arguments':{}},True);check('PRIVATE KEY' not in json.dumps(context),'MCP context does not leak private key material')
