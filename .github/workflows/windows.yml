@@ -40,6 +40,10 @@ jobs:
         run: |
           rustup toolchain install 1.98.1 --profile minimal
           rustup override set 1.98.1
+      - name: Check Windows signature packaging
+        run: |
+          python native/tests/signpath_windows_test.py
+          python native/tests/self_signed_windows_test.py
       - name: Backend, Oberfläche und Datenmigration prüfen
         run: |
           python native/tests/signpath_windows_test.py
